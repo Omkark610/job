@@ -1,0 +1,50 @@
+Act as an expert international IT recruitment researcher.
+
+Using my attached resume (8.8+ years of experience in PHP/Laravel, React.js, Next.js, TypeScript, Node.js, MySQL/PostgreSQL, Redis, Docker, and AWS), find active, high-paying jobs worldwide and compile them into a multi-sheet Excel workbook (.xlsx).
+
+### 1. Target Roles
+Prioritize Senior/Staff Laravel Developer, Senior PHP Developer, Laravel + React Developer, and Senior/Staff Full-Stack Engineer (PHP/Laravel or Node.js + React/Next.js/TypeScript + AWS) roles.
+
+### 2. Time Window & Verification Rules
+- Include ONLY active jobs posted within the last 2 months from today's date.
+- Verify every job link, active status, posting date, and eligibility directly from primary job boards or company ATS portals (Greenhouse, Ashby, Lever, Workable, LaraJobs, We Work Remotely, Working Nomads, Himalayas, Remote Rocketship, Wellfound, TokyoDev, Japan Dev).
+- Remove all expired, duplicate, unverified, or location-restricted listings that do not accept Indian applicants or explicitly decline visa sponsorship.
+- Include the exact research date and 2-month window on every sheet.
+
+### 3. Global Locations & Visa Criteria
+Search all locations worldwide that offer either India-eligible remote work OR explicit visa sponsorship/relocation:
+- **Remote:** Remote Worldwide, Remote Anywhere, and Remote India (especially international companies paying competitive USD/GBP/EUR/CAD salaries).
+- **India City-Wise:** Mumbai, Pune, Hyderabad, Bangalore (Bengaluru), Noida, and Delhi NCR.
+- **International (Visa Sponsorship / Relocation Required if Onsite/Hybrid):** USA, Canada, UK, Germany, Netherlands, Ireland, EU hubs, Dubai/UAE, Japan, Singapore, Australia, New Zealand, and Southeast Asia.
+
+### 4. Work Modes & Employment Types
+Include ALL work modes (**Remote, Hybrid, Onsite**) and ALL employment types (**Full-Time, Contract/Freelance, Part-Time**).
+
+### 5. Excel Workbook Structure & Formatting
+Build a cleanly styled, formula-driven `.xlsx` workbook sorted by **highest annual salary first** (normalized to USD equivalent for sorting while preserving original salary and currency):
+
+- **Sheet 1: Executive Summary** — KPI cards (Total Verified Jobs, Remote/Hybrid/Onsite split, Visa-Sponsored count, Top Annual USD Salary), dynamic breakdown tables by Location Category, Work Mode, and Employment Type, an embedded bar chart, and research/exclusion notes.
+- **Sheet 2: All Verified Jobs** — Master auto-filtered table with these 18 columns:
+  1. Company Name
+  2. Location Category
+  3. Work Mode (Remote / Hybrid / Onsite)
+  4. Employment Type (Full-Time / Contract / Part-Time)
+  5. Job Title
+  6. Salary (indicate Disclosed vs. Estimated)
+  7. Currency
+  8. Job Location
+  9. Remote Eligibility (India)
+  10. Visa Sponsorship
+  11. Job Description
+  12. Required Skills
+  13. Job Posting Date
+  14. Job Link (clickable hyperlink)
+  15. Company Website (clickable hyperlink)
+  16. LinkedIn Company Page (clickable hyperlink; mark "Not Verified" if exact URL cannot be confirmed)
+  17. Application Status (Excel dropdown: Not Applied, Applied, Interviewing, Offer, Rejected, Withdrawn)
+  18. Max Salary (USD Equiv.) (numeric currency column for sorting & formulas)
+- **Sheet 3: India City-Wise Jobs** — Dedicated view for Mumbai, Pune, Hyderabad, Bangalore, Noida, and Delhi.
+- **Sheet 4: Global Visa & Relocation** — Dedicated view for verified international visa-sponsored roles.
+- **Sheet 5: Contract & Part-Time Jobs** — Dedicated view for contract and part-time opportunities.
+
+Freeze header rows, enable AutoFilter, include dynamic bottom summary/totals rows with live Excel formulas, and validate that there are zero formula errors or clipped cells.
