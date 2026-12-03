@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+
+  <!-- Google AdSense -->
+  <meta name="google-adsense-account" content="ca-pub-7963880628277539">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7963880628277539" crossorigin="anonymous"></script>
+
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PGR4Y0TVNP"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-PGR4Y0TVNP');
+  </script>
+  
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JobPulse — Excel Job Visualiser</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    .dark .table-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(100, 116, 139, 0.55);
+    }
+    .drop-active {
+      border-color: #4f46e5 !important;
+      background-color: rgba(79, 70, 229, 0.08) !important;
+    }
+    .dark .drop-active {
+      border-color: #818cf8 !important;
+      background-color: rgba(99, 102, 241, 0.14) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 antialiased">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 dark:bg-indigo-500 flex items-center justify-center text-white shadow-sm shrink-0">
+          <i data-lucide="briefcase" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">JobPulse</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block truncate">Interactive Excel Job Tracker &amp; Visualiser</p>
+        </div>
+        <span id="fileBadge" class="hidden ml-2 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70 truncate max-w-[220px]"></span>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <input id="headerFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+        <button id="uploadNewBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Upload New</span>
+        </button>
+        <button id="exportBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Export .xlsx</span>
+        </button>
+        <button id="clearBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 transition-colors">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span>Clear</span>
+        </button>
+        <button id="themeToggleBtn" type="button" aria-label="Toggle Light/Dark Mode" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+          <i id="themeIconSun" data-lucide="sun" class="w-4 h-4 hidden"></i>
+          <i id="themeIconMoon" data-lucide="moon" class="w-4 h-4"></i>
+          <span id="themeLabel" class="hidden sm:inline">Dark</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Empty State / Upload Dropzone (Shown by default with ZERO data) -->
+    <section id="emptyState" class="max-w-2xl mx-auto mt-8 sm:mt-14">
+      <div id="dropZone" class="rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 p-8 sm:p-12 text-center shadow-sm transition-all cursor-pointer">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-5">
+          <i data-lucide="file-spreadsheet" class="w-8 h-8"></i>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-bold tracking-tight mb-2">Upload your Job Tracker Excel file</h2>
+        <p class="text-sm sm:text-base text-slate-500 dark:text-slate-400 max-w-lg mx-auto mb-6">
+          Drop your <span class="font-semibold text-slate-700 dark:text-slate-200">.xlsx</span>, <span class="font-semibold text-slate-700 dark:text-slate-200">.xls</span>, or <span class="font-semibold text-slate-700 dark:text-slate-200">.csv</span> file here to visualise opportunities with full-column sorting, live search, filters, interactive charts, and application tracking.
+        </p>
+        <input id="mainFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+        <button id="browseBtn" type="button" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">
+          <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+          Choose Excel File
+        </button>
+        <p class="mt-4 text-xs text-slate-400 dark:text-slate-500">100% client-side in your browser — your file is never sent to any server.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4">
+          <div class="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-semibold text-sm mb-1">
+            <i data-lucide="arrow-up-down" class="w-4 h-4"></i>
+            All-Column Sorting
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Click any column header to sort by salary, posting date, company, location, or skills.</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4">
+          <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-semibold text-sm mb-1">
+            <i data-lucide="link" class="w-4 h-4"></i>
+            Live Hyperlinks
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Automatically reads embedded Excel links for Job Apply, Company Website, and LinkedIn.</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4">
+          <div class="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-semibold text-sm mb-1">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            Status &amp; Analytics
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Update application statuses inline, explore live charts, and export your updated .xlsx.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dashboard Workspace (Hidden until file uploaded) -->
+    <section id="dashboard" class="hidden space-y-6">
+
+      <!-- Sheet Tabs Bar -->
+      <div id="sheetTabsWrapper" class="flex flex-wrap items-center justify-between gap-3">
+        <div id="sheetTabs" class="flex flex-wrap items-center gap-1.5"></div>
+        <div class="flex items-center gap-2">
+          <button id="toggleDensityBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors">
+            <i data-lucide="columns-3" class="w-3.5 h-3.5"></i>
+            <span id="toggleDensityLabel">All Columns</span>
+          </button>
+          <button id="toggleChartsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors">
+            <i data-lucide="pie-chart" class="w-3.5 h-3.5"></i>
+            <span id="toggleChartsLabel">Hide Charts</span>
+          </button>
+          <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5">
+            <button id="tableViewBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-600 text-white transition-colors">
+              <i data-lucide="table" class="w-3.5 h-3.5"></i>
+              Table
+            </button>
+            <button id="cardViewBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+              Cards
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live KPI Summary Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Matching Jobs</p>
+          <p id="kpiTotal" class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">0</p>
+          <p id="kpiTotalSub" class="text-xs text-slate-400 mt-0.5">of 0 total</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Work Modes</p>
+          <p id="kpiModes" class="mt-1 text-lg sm:text-xl font-bold text-indigo-600 dark:text-indigo-400">0 / 0 / 0</p>
+          <p class="text-xs text-slate-400 mt-0.5">Remote / Hybrid / Onsite</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Visa Sponsored</p>
+          <p id="kpiVisa" class="mt-1 text-2xl font-bold text-teal-600 dark:text-teal-400">0</p>
+          <p class="text-xs text-slate-400 mt-0.5">Intl. relocation roles</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Top Salary (USD)</p>
+          <p id="kpiMaxSal" class="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">—</p>
+          <p id="kpiMaxSalSub" class="text-xs text-slate-400 mt-0.5 truncate">Highest listed</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Avg Max (USD)</p>
+          <p id="kpiAvgSal" class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">—</p>
+          <p id="kpiAvgSalSub" class="text-xs text-slate-400 mt-0.5">Salaried roles</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Applied / Active</p>
+          <p id="kpiApplied" class="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-400">0</p>
+          <p class="text-xs text-slate-400 mt-0.5">Tracked progress</p>
+        </div>
+      </div>
+
+      <!-- Visual Charts Row -->
+      <div id="chartsSection" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm">
+          <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-3">Jobs by Location / Region</h3>
+          <div class="relative h-64">
+            <canvas id="locationChart"></canvas>
+          </div>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm">
+          <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-3">Top Disclosed / Estimated Salaries (USD Equiv.)</h3>
+          <div class="relative h-64">
+            <canvas id="salaryChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Filter Toolbar -->
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm space-y-3">
+        <div class="flex flex-col md:flex-row gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Search company, job title, skills (Laravel, React, AWS...), location, description..."
+              class="w-full pl-10 pr-9 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button id="clearSearchBtn" type="button" aria-label="Clear search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <button id="resetFiltersBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors shrink-0">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            Reset Filters
+          </button>
+        </div>
+
+        <div id="filterControls" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <select id="filterLocation" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">All Locations</option>
+          </select>
+          <select id="filterWorkMode" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">All Work Modes</option>
+          </select>
+          <select id="filterEmpType" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">All Employment Types</option>
+          </select>
+          <select id="filterVisa" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">All Visa Options</option>
+            <option value="visa_yes">Visa Sponsored Only</option>
+            <option value="visa_no">No Visa Needed / Local / Remote</option>
+          </select>
+          <select id="filterCurrency" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">All Currencies</option>
+          </select>
+          <select id="filterStatus" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">All Statuses</option>
+            <option value="Not Applied">Not Applied</option>
+            <option value="Applied">Applied</option>
+            <option value="Interviewing">Interviewing</option>
+            <option value="Offer">Offer</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Withdrawn">Withdrawn</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Sortable Full-Column Table View -->
+      <div id="tableContainer" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div class="table-scroll overflow-x-auto max-h-[68vh]">
+          <table class="w-full text-left border-collapse">
+            <thead id="tableHead" class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800/95 text-slate-700 dark:text-slate-200 text-xs font-semibold uppercase tracking-wider border-b border-slate-200 dark:border-slate-700"></thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="noMatchesTable" class="hidden py-12 text-center text-slate-500 dark:text-slate-400 text-sm">
+          No jobs match your current search or filters. Try clearing a filter.
+        </div>
+      </div>
+
+      <!-- Card Grid View -->
+      <div id="cardContainer" class="hidden">
+        <div id="cardGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        <div id="noMatchesCards" class="hidden py-12 text-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 text-sm">
+          No jobs match your current search or filters.
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Centered Job Details Modal Popup -->
+  <div id="detailOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div id="detailDrawer" role="dialog" aria-modal="true" class="w-full max-w-3xl max-h-[90vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4 bg-slate-50/70 dark:bg-slate-950/50">
+        <div class="min-w-0">
+          <p id="drawerCompany" class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400"></p>
+          <h2 id="drawerTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-0.5 leading-snug"></h2>
+        </div>
+        <button id="closeDrawerBtn" type="button" aria-label="Close details" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 shrink-0 transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="drawerBody" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-sm"></div>
+      <div id="drawerFooter" class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50 dark:bg-slate-950/60"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-medium shadow-lg">
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    (function () {
+      const STATUS_OPTIONS = ['Not Applied', 'Applied', 'Interviewing', 'Offer', 'Rejected', 'Withdrawn'];
+
+      const state = {
+        fileName: '',
+        sheets: {},       // { sheetName: { headers: [], rows: [ { _id, cells: { header: { text, href, raw } } } ] } }
+        sheetOrder: [],
+        activeSheet: '',
+        search: '',
+        filters: {
+          location: '',
+          workMode: '',
+          empType: '',
+          visa: '',
+          currency: '',
+          status: '',
+        },
+        sortCol: '',
+        sortDir: 'asc',
+        viewMode: 'table', // 'table' | 'cards'
+        tableDensity: 'compact', // 'compact' (no horizontal scroll) | 'full' (all columns)
+        showCharts: true,
+        selectedRowId: null,
+      };
+
+      let locationChartInst = null;
+      let salaryChartInst = null;
+      let toastTimer = null;
+
+      // DOM elements
+      const el = {
+        html: document.documentElement,
+        emptyState: document.getElementById('emptyState'),
+        dashboard: document.getElementById('dashboard'),
+        dropZone: document.getElementById('dropZone'),
+        mainFileInput: document.getElementById('mainFileInput'),
+        headerFileInput: document.getElementById('headerFileInput'),
+        browseBtn: document.getElementById('browseBtn'),
+        uploadNewBtn: document.getElementById('uploadNewBtn'),
+        exportBtn: document.getElementById('exportBtn'),
+        clearBtn: document.getElementById('clearBtn'),
+        fileBadge: document.getElementById('fileBadge'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        themeIconSun: document.getElementById('themeIconSun'),
+        themeIconMoon: document.getElementById('themeIconMoon'),
+        themeLabel: document.getElementById('themeLabel'),
+        sheetTabs: document.getElementById('sheetTabs'),
+        toggleDensityBtn: document.getElementById('toggleDensityBtn'),
+        toggleDensityLabel: document.getElementById('toggleDensityLabel'),
+        toggleChartsBtn: document.getElementById('toggleChartsBtn'),
+        toggleChartsLabel: document.getElementById('toggleChartsLabel'),
+        chartsSection: document.getElementById('chartsSection'),
+        tableViewBtn: document.getElementById('tableViewBtn'),
+        cardViewBtn: document.getElementById('cardViewBtn'),
+        kpiTotal: document.getElementById('kpiTotal'),
+        kpiTotalSub: document.getElementById('kpiTotalSub'),
+        kpiModes: document.getElementById('kpiModes'),
+        kpiVisa: document.getElementById('kpiVisa'),
+        kpiMaxSal: document.getElementById('kpiMaxSal'),
+        kpiMaxSalSub: document.getElementById('kpiMaxSalSub'),
+        kpiAvgSal: document.getElementById('kpiAvgSal'),
+        kpiAvgSalSub: document.getElementById('kpiAvgSalSub'),
+        kpiApplied: document.getElementById('kpiApplied'),
+        searchInput: document.getElementById('searchInput'),
+        clearSearchBtn: document.getElementById('clearSearchBtn'),
+        resetFiltersBtn: document.getElementById('resetFiltersBtn'),
+        filterLocation: document.getElementById('filterLocation'),
+        filterWorkMode: document.getElementById('filterWorkMode'),
+        filterEmpType: document.getElementById('filterEmpType'),
+        filterVisa: document.getElementById('filterVisa'),
+        filterCurrency: document.getElementById('filterCurrency'),
+        filterStatus: document.getElementById('filterStatus'),
+        tableContainer: document.getElementById('tableContainer'),
+        tableHead: document.getElementById('tableHead'),
+        tableBody: document.getElementById('tableBody'),
+        noMatchesTable: document.getElementById('noMatchesTable'),
+        cardContainer: document.getElementById('cardContainer'),
+        cardGrid: document.getElementById('cardGrid'),
+        noMatchesCards: document.getElementById('noMatchesCards'),
+        detailOverlay: document.getElementById('detailOverlay'),
+        detailDrawer: document.getElementById('detailDrawer'),
+        closeDrawerBtn: document.getElementById('closeDrawerBtn'),
+        drawerCompany: document.getElementById('drawerCompany'),
+        drawerTitle: document.getElementById('drawerTitle'),
+        drawerBody: document.getElementById('drawerBody'),
+        drawerFooter: document.getElementById('drawerFooter'),
+        toast: document.getElementById('toast'),
+        toastText: document.getElementById('toastText'),
+      };
+
+      // Theme management
+      function applyTheme(theme) {
+        const isDark = theme === 'dark';
+        el.html.classList.toggle('dark', isDark);
+        el.html.classList.toggle('light', !isDark);
+        el.themeIconSun.classList.toggle('hidden', !isDark);
+        el.themeIconMoon.classList.toggle('hidden', isDark);
+        el.themeLabel.textContent = isDark ? 'Light' : 'Dark';
+        try {
+          localStorage.setItem('jobpulse_theme', theme);
+        } catch (e) {}
+        if (state.activeSheet) {
+          renderCharts(getFilteredSortedRows());
+        }
+      }
+
+      function initTheme() {
+        let saved = 'light';
+        try {
+          saved = localStorage.getItem('jobpulse_theme') || 'light';
+        } catch (e) {}
+        applyTheme(saved);
+      }
+
+      function showToast(msg) {
+        el.toastText.textContent = msg;
+        el.toast.classList.remove('hidden');
+        el.toast.classList.add('flex');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.add('hidden');
+          el.toast.classList.remove('flex');
+        }, 2800);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Parse numeric value cleanly (handles "$167,258", "104000", etc.)
+      function parseNumeric(val) {
+        if (typeof val === 'number' && !isNaN(val)) return val;
+        const s = String(val ?? '').trim();
+        if (!s || /not disclosed|n\/a|—/i.test(s)) return null;
+        const cleaned = s.replace(/[$,€£₹¥,\s]/g, '');
+        if (/^-?\d+(\.\d+)?$/.test(cleaned)) return parseFloat(cleaned);
+        return null;
+      }
+
+      function formatUSD(num) {
+        if (num === null || num === undefined || isNaN(num) || num <= 0) return '—';
+        return '$' + Math.round(num).toLocaleString('en-US');
+      }
+
+      // Find column header matching keywords
+      function findCol(headers, patterns) {
+        for (const pat of patterns) {
+          const found = headers.find((h) => pat.test(h.toLowerCase()));
+          if (found) return found;
+        }
+        return null;
+      }
+
+      // Smart Excel Sheet Parser preserving embedded cell hyperlinks
+      function parseWorkbook(wb) {
+        const parsedSheets = {};
+        const order = [];
+
+        wb.SheetNames.forEach((sheetName) => {
+          const ws = wb.Sheets[sheetName];
+          if (!ws || !ws['!ref']) return;
+          const range = XLSX.utils.decode_range(ws['!ref']);
+
+          // Detect header row (row with >= 4 non-empty string cells that looks like table headers)
+          let headerRowIdx = -1;
+          let headers = [];
+          for (let r = range.s.r; r <= Math.min(range.s.r + 12, range.e.r); r++) {
+            const rowVals = [];
+            for (let c = range.s.c; c <= range.e.c; c++) {
+              const addr = XLSX.utils.encode_cell({ r, c });
+              const cell = ws[addr];
+              const v = cell && cell.v !== undefined ? String(cell.v).trim() : '';
+              if (v) rowVals.push({ c, v });
+            }
+            const joined = rowVals.map((x) => x.v.toLowerCase()).join(' | ');
+            if (
+              rowVals.length >= 4 &&
+              (joined.includes('company') || joined.includes('job title') || joined.includes('salary') || joined.includes('role'))
+            ) {
+              headerRowIdx = r;
+              for (let c = range.s.c; c <= range.e.c; c++) {
+                const addr = XLSX.utils.encode_cell({ r, c });
+                const cell = ws[addr];
+                const v = cell && cell.v !== undefined ? String(cell.v).trim() : '';
+                if (v) headers.push({ colIdx: c, name: v });
+              }
+              break;
+            }
+          }
+
+          // Skip non-tabular summary sheets like Executive Summary
+          if (headerRowIdx === -1 || headers.length < 4) return;
+          if (sheetName.toLowerCase().includes('summary')) return;
+
+          const rows = [];
+          for (let r = headerRowIdx + 1; r <= range.e.r; r++) {
+            const cells = {};
+            let nonEmptyCount = 0;
+            let firstColText = '';
+
+            headers.forEach(({ colIdx, name }, i) => {
+              const addr = XLSX.utils.encode_cell({ r, c: colIdx });
+              const cell = ws[addr];
+              const raw = cell && cell.v !== undefined ? cell.v : '';
+              const text = cell && cell.w !== undefined ? String(cell.w).trim() : String(raw).trim();
+              let href = '';
+              if (cell && cell.l && cell.l.Target) {
+                href = String(cell.l.Target).trim();
+              } else if (/^https?:\/\//i.test(text)) {
+                href = text;
+              }
+              if (text !== '') nonEmptyCount++;
+              if (i === 0) firstColText = text;
+              cells[name] = { text, href, raw };
+            });
+
+            if (nonEmptyCount < 2) continue;
+            // Skip bottom Summary / Totals row
+            if (/^summary\s*\/?\s*totals?$/i.test(firstColText) || /^total\b/i.test(firstColText)) {
+              continue;
+            }
+
+            rows.push({
+              _id: `${sheetName}__${r}`,
+              cells,
+            });
+          }
+
+          if (rows.length > 0) {
+            parsedSheets[sheetName] = {
+              headers: headers.map((h) => h.name),
+              rows,
+            };
+            order.push(sheetName);
+          }
+        });
+
+        return { parsedSheets, order };
+      }
+
+      function handleFileUpload(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (evt) {
+          try {
+            const data = new Uint8Array(evt.target.result);
+            const wb = XLSX.read(data, { type: 'array', cellStyles: true });
+            const { parsedSheets, order } = parseWorkbook(wb);
+
+            if (order.length === 0) {
+              showToast('Could not find a valid job table in that file.');
+              return;
+            }
+
+            state.fileName = file.name;
+            state.sheets = parsedSheets;
+            state.sheetOrder = order;
+            state.activeSheet = order[0];
+            resetFilterState();
+            state.sortCol = '';
+            state.sortDir = 'asc';
+
+            el.emptyState.classList.add('hidden');
+            el.dashboard.classList.remove('hidden');
+            el.uploadNewBtn.classList.remove('hidden');
+            el.exportBtn.classList.remove('hidden');
+            el.clearBtn.classList.remove('hidden');
+            el.fileBadge.textContent = file.name;
+            el.fileBadge.classList.remove('hidden');
+
+            renderSheetTabs();
+            populateFilterOptions();
+            renderAll();
+            showToast(`Loaded "${file.name}" (${parsedSheets[order[0]].rows.length} jobs)`);
+          } catch (err) {
+            console.error(err);
+            showToast('Failed to parse file. Please upload a valid .xlsx, .xls, or .csv file.');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function clearAllData() {
+        state.fileName = '';
+        state.sheets = {};
+        state.sheetOrder = [];
+        state.activeSheet = '';
+        state.selectedRowId = null;
+        resetFilterState();
+        state.sortCol = '';
+        state.sortDir = 'asc';
+
+        if (locationChartInst) {
+          locationChartInst.destroy();
+          locationChartInst = null;
+        }
+        if (salaryChartInst) {
+          salaryChartInst.destroy();
+          salaryChartInst = null;
+        }
+
+        el.mainFileInput.value = '';
+        el.headerFileInput.value = '';
+        el.dashboard.classList.add('hidden');
+        el.emptyState.classList.remove('hidden');
+        el.uploadNewBtn.classList.add('hidden');
+        el.exportBtn.classList.add('hidden');
+        el.clearBtn.classList.add('hidden');
+        el.fileBadge.classList.add('hidden');
+        closeDrawer();
+        showToast('Uploaded data cleared.');
+      }
+
+      function resetFilterState() {
+        state.search = '';
+        state.filters = { location: '', workMode: '', empType: '', visa: '', currency: '', status: '' };
+        el.searchInput.value = '';
+        el.clearSearchBtn.classList.add('hidden');
+        el.filterLocation.value = '';
+        el.filterWorkMode.value = '';
+        el.filterEmpType.value = '';
+        el.filterVisa.value = '';
+        el.filterCurrency.value = '';
+        el.filterStatus.value = '';
+      }
+
+      function renderSheetTabs() {
+        el.sheetTabs.innerHTML = state.sheetOrder
+          .map((name) => {
+            const count = state.sheets[name].rows.length;
+            const active = name === state.activeSheet;
+            const cls = active
+              ? 'bg-indigo-600 text-white shadow-sm'
+              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800';
+            return `<button type="button" data-sheet="${escapeHtml(name)}" class="sheet-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${cls}">${escapeHtml(name)} <span class="opacity-75 ml-1">(${count})</span></button>`;
+          })
+          .join('');
+      }
+
+      function populateFilterOptions() {
+        const sheet = state.sheets[state.activeSheet];
+        if (!sheet) return;
+        const { headers, rows } = sheet;
+
+        const locCol = findCol(headers, [/location category/, /job location/, /location/]);
+        const modeCol = findCol(headers, [/work mode/]);
+        const empCol = findCol(headers, [/employment type/]);
+        const currCol = findCol(headers, [/currency/]);
+
+        function fillSelect(selectEl, colName, defaultLabel) {
+          const vals = new Set();
+          if (colName) {
+            rows.forEach((r) => {
+              const t = r.cells[colName]?.text;
+              if (t) vals.add(t);
+            });
+          }
+          const sorted = Array.from(vals).sort((a, b) => a.localeCompare(b));
+          selectEl.innerHTML = `<option value="">${defaultLabel}</option>` +
+            sorted.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+          selectEl.disabled = sorted.length === 0;
+          selectEl.classList.toggle('opacity-50', sorted.length === 0);
+        }
+
+        fillSelect(el.filterLocation, locCol, 'All Locations');
+        fillSelect(el.filterWorkMode, modeCol, 'All Work Modes');
+        fillSelect(el.filterEmpType, empCol, 'All Employment Types');
+        fillSelect(el.filterCurrency, currCol, 'All Currencies');
+      }
+
+      function getFilteredSortedRows() {
+        const sheet = state.sheets[state.activeSheet];
+        if (!sheet) return [];
+        const { headers, rows } = sheet;
+
+        const locCol = findCol(headers, [/location category/, /job location/, /location/]);
+        const modeCol = findCol(headers, [/work mode/]);
+        const empCol = findCol(headers, [/employment type/]);
+        const visaCol = findCol(headers, [/visa/]);
+        const currCol = findCol(headers, [/currency/]);
+        const statusCol = findCol(headers, [/application status/, /status/]);
+
+        const q = state.search.trim().toLowerCase();
+
+        let filtered = rows.filter((row) => {
+          if (q) {
+            const hay = headers.map((h) => row.cells[h]?.text || '').join(' ').toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          if (state.filters.location && locCol && (row.cells[locCol]?.text || '') !== state.filters.location) return false;
+          if (state.filters.workMode && modeCol && (row.cells[modeCol]?.text || '') !== state.filters.workMode) return false;
+          if (state.filters.empType && empCol && (row.cells[empCol]?.text || '') !== state.filters.empType) return false;
+          if (state.filters.currency && currCol && (row.cells[currCol]?.text || '') !== state.filters.currency) return false;
+          if (state.filters.status && statusCol && (row.cells[statusCol]?.text || '') !== state.filters.status) return false;
+          if (state.filters.visa && visaCol) {
+            const vt = (row.cells[visaCol]?.text || '').toLowerCase();
+            const isYes = vt.startsWith('yes');
+            if (state.filters.visa === 'visa_yes' && !isYes) return false;
+            if (state.filters.visa === 'visa_no' && isYes) return false;
+          }
+          return true;
+        });
+
+        if (state.sortCol && headers.includes(state.sortCol)) {
+          const col = state.sortCol;
+          const dir = state.sortDir === 'asc' ? 1 : -1;
+          const isNumericCol = /usd|max salary|salary/i.test(col);
+          const isDateCol = /date/i.test(col);
+
+          filtered = filtered.slice().sort((a, b) => {
+            const ca = a.cells[col] || { text: '', raw: '' };
+            const cb = b.cells[col] || { text: '', raw: '' };
+
+            if (isNumericCol) {
+              const na = parseNumeric(ca.raw !== '' ? ca.raw : ca.text);
+              const nb = parseNumeric(cb.raw !== '' ? cb.raw : cb.text);
+              if (na === null && nb === null) return ca.text.localeCompare(cb.text) * dir;
+              if (na === null) return 1; // Always push undisclosed to bottom
+              if (nb === null) return -1;
+              return (na - nb) * dir;
+            }
+            if (isDateCol) {
+              const da = Date.parse(ca.text);
+              const db = Date.parse(cb.text);
+              if (!isNaN(da) && !isNaN(db)) return (da - db) * dir;
+            }
+            return ca.text.localeCompare(cb.text, undefined, { numeric: true, sensitivity: 'base' }) * dir;
+          });
+        }
+
+        return filtered;
+      }
+
+      function updateKPIs(filteredRows) {
+        const sheet = state.sheets[state.activeSheet];
+        if (!sheet) return;
+        const { headers, rows } = sheet;
+
+        const modeCol = findCol(headers, [/work mode/]);
+        const visaCol = findCol(headers, [/visa/]);
+        const usdCol = findCol(headers, [/max salary.*usd/, /usd equiv/]);
+        const compCol = findCol(headers, [/company/]);
+        const statusCol = findCol(headers, [/application status/, /status/]);
+
+        el.kpiTotal.textContent = filteredRows.length;
+        el.kpiTotalSub.textContent = `of ${rows.length} in sheet`;
+
+        let remote = 0, hybrid = 0, onsite = 0;
+        let visaCount = 0;
+        let maxSal = 0, maxComp = '';
+        let salSum = 0, salCount = 0;
+        let appliedCount = 0;
+
+        filteredRows.forEach((r) => {
+          if (modeCol) {
+            const m = (r.cells[modeCol]?.text || '').toLowerCase();
+            if (m.includes('remote')) remote++;
+            else if (m.includes('hybrid')) hybrid++;
+            else if (m.includes('onsite') || m.includes('on-site')) onsite++;
+          } else {
+            remote++;
+          }
+          if (visaCol && (r.cells[visaCol]?.text || '').toLowerCase().startsWith('yes')) {
+            visaCount++;
+          }
+          if (usdCol) {
+            const n = parseNumeric(r.cells[usdCol]?.raw !== '' ? r.cells[usdCol]?.raw : r.cells[usdCol]?.text);
+            if (n !== null && n > 0) {
+              salSum += n;
+              salCount++;
+              if (n > maxSal) {
+                maxSal = n;
+                maxComp = compCol ? (r.cells[compCol]?.text || '') : '';
+              }
+            }
+          }
+          if (statusCol) {
+            const st = (r.cells[statusCol]?.text || '').toLowerCase();
+            if (st && st !== 'not applied') appliedCount++;
+          }
+        });
+
+        el.kpiModes.textContent = `${remote} / ${hybrid} / ${onsite}`;
+        el.kpiVisa.textContent = visaCount;
+        el.kpiMaxSal.textContent = maxSal > 0 ? formatUSD(maxSal) : '—';
+        el.kpiMaxSalSub.textContent = maxComp || 'No salaried rows';
+        el.kpiAvgSal.textContent = salCount > 0 ? formatUSD(salSum / salCount) : '—';
+        el.kpiAvgSalSub.textContent = salCount > 0 ? `Across ${salCount} salaried` : 'No salaried rows';
+        el.kpiApplied.textContent = appliedCount;
+      }
+
+      function renderCharts(filteredRows) {
+        if (!state.showCharts) return;
+        const sheet = state.sheets[state.activeSheet];
+        if (!sheet) return;
+        const { headers } = sheet;
+
+        const isDark = el.html.classList.contains('dark');
+        const textColor = isDark ? '#cbd5e1' : '#334155';
+        const gridColor = isDark ? 'rgba(51, 65, 85, 0.5)' : 'rgba(226, 232, 240, 0.9)';
+
+        // Chart 1: Jobs by Location Category
+        const locCol = findCol(headers, [/location category/, /job location/, /location/]);
+        const locCounts = {};
+        filteredRows.forEach((r) => {
+          const key = (locCol && r.cells[locCol]?.text) ? r.cells[locCol].text : 'Other';
+          locCounts[key] = (locCounts[key] || 0) + 1;
+        });
+        const locEntries = Object.entries(locCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+        if (locationChartInst) locationChartInst.destroy();
+        locationChartInst = new Chart(document.getElementById('locationChart'), {
+          type: 'bar',
+          data: {
+            labels: locEntries.map((e) => e[0]),
+            datasets: [{
+              label: 'Jobs',
+              data: locEntries.map((e) => e[1]),
+              backgroundColor: isDark ? '#6366f1' : '#4f46e5',
+              borderRadius: 6,
+            }],
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: textColor, precision: 0 }, grid: { color: gridColor } },
+              y: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+            },
+          },
+        });
+
+        // Chart 2: Top Salaries (USD Equiv.)
+        const compCol = findCol(headers, [/company/]);
+        const usdCol = findCol(headers, [/max salary.*usd/, /usd equiv/]);
+        const salRows = filteredRows
+          .map((r) => ({
+            label: compCol ? (r.cells[compCol]?.text || 'Unknown') : 'Role',
+            val: usdCol ? parseNumeric(r.cells[usdCol]?.raw !== '' ? r.cells[usdCol]?.raw : r.cells[usdCol]?.text) : null,
+          }))
+          .filter((x) => x.val !== null && x.val > 0)
+          .sort((a, b) => b.val - a.val)
+          .slice(0, 10);
+
+        if (salaryChartInst) salaryChartInst.destroy();
+        salaryChartInst = new Chart(document.getElementById('salaryChart'), {
+          type: 'bar',
+          data: {
+            labels: salRows.map((e) => e.label),
+            datasets: [{
+              label: 'Max USD Equiv.',
+              data: salRows.map((e) => e.val),
+              backgroundColor: isDark ? '#14b8a6' : '#0d9488',
+              borderRadius: 6,
+            }],
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => formatUSD(ctx.parsed.x),
+                },
+              },
+            },
+            scales: {
+              x: {
+                ticks: {
+                  color: textColor,
+                  callback: (v) => '$' + (v / 1000) + 'k',
+                },
+                grid: { color: gridColor },
+              },
+              y: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+            },
+          },
+        });
+      }
+
+      function statusBadgeClass(status) {
+        const s = (status || '').toLowerCase();
+        if (s === 'applied') return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800';
+        if (s === 'interviewing') return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800';
+        if (s === 'offer') return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800';
+        if (s === 'rejected' || s === 'withdrawn') return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800';
+        return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+      }
+
+      function renderCompactTable(filteredRows, headers) {
+        const compCol = findCol(headers, [/^company/i, /company/]);
+        const titleCol = findCol(headers, [/job title/, /title/, /role/]);
+        const locCatCol = findCol(headers, [/location category/]);
+        const locCol = findCol(headers, [/job location/, /location/]);
+        const modeCol = findCol(headers, [/work mode/]);
+        const empCol = findCol(headers, [/employment type/]);
+        const visaCol = findCol(headers, [/visa/]);
+        const salCol = findCol(headers, [/^salary$/i, /salary/]);
+        const currCol = findCol(headers, [/currency/]);
+        const usdCol = findCol(headers, [/max salary.*usd/, /usd equiv/]);
+        const skillsCol = findCol(headers, [/skills/]);
+        const dateCol = findCol(headers, [/posting date/, /date/]);
+        const linkCol = findCol(headers, [/job link/, /apply/]);
+        const webCol = findCol(headers, [/company website/, /website/]);
+        const liCol = findCol(headers, [/linkedin/]);
+        const statusCol = findCol(headers, [/application status/, /status/]);
+
+        const sortKeyComp = compCol || headers[0];
+        const sortKeyLoc = locCatCol || locCol || headers[1] || headers[0];
+        const sortKeySal = usdCol || salCol || headers[0];
+        const sortKeyDate = dateCol || headers[0];
+        const sortKeyStatus = statusCol || headers[0];
+
+        const compactCols = [
+          { label: 'Sr No', sortKey: null, cls: 'w-11 text-center px-2' },
+          { label: 'Company, Role & Skills', sortKey: sortKeyComp, cls: 'w-[30%] px-3' },
+          { label: 'Location, Mode & Visa', sortKey: sortKeyLoc, cls: 'w-[22%] px-3' },
+          { label: 'Compensation', sortKey: sortKeySal, cls: 'w-[17%] px-3' },
+          { label: 'Posted', sortKey: sortKeyDate, cls: 'w-[9%] px-2 text-center' },
+          { label: 'Status', sortKey: sortKeyStatus, cls: 'w-[11%] px-2' },
+          { label: 'Links', sortKey: null, cls: 'w-[11%] px-2 text-right' },
+        ];
+
+        el.tableHead.innerHTML = `<tr>${compactCols.map((c) => {
+          if (!c.sortKey) {
+            return `<th scope="col" class="py-2.5 text-[11px] font-semibold uppercase tracking-wider ${c.cls}">${c.label}</th>`;
+          }
+          const isSorted = state.sortCol === c.sortKey;
+          const arrow = isSorted ? (state.sortDir === 'asc' ? '↑' : '↓') : '↕';
+          const arrowCls = isSorted ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 opacity-60';
+          return `<th scope="col" data-sort="${escapeHtml(c.sortKey)}" class="sort-th py-2.5 text-[11px] font-semibold uppercase tracking-wider cursor-pointer select-none hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors ${c.cls}">
+            <div class="inline-flex items-center gap-1"><span>${c.label}</span><span class="${arrowCls}">${arrow}</span></div>
+          </th>`;
+        }).join('')}</tr>`;
+
+        if (filteredRows.length === 0) {
+          el.tableBody.innerHTML = '';
+          el.noMatchesTable.classList.remove('hidden');
+          return;
+        }
+        el.noMatchesTable.classList.add('hidden');
+
+        el.tableBody.innerHTML = filteredRows.map((row, rowIdx) => {
+          const comp = compCol ? (row.cells[compCol]?.text || '—') : '—';
+          const title = titleCol ? (row.cells[titleCol]?.text || '') : '';
+          const loc = locCol ? (row.cells[locCol]?.text || '') : (locCatCol ? (row.cells[locCatCol]?.text || '') : '');
+          const mode = modeCol ? (row.cells[modeCol]?.text || '') : '';
+          const emp = empCol ? (row.cells[empCol]?.text || '') : '';
+          const visa = visaCol ? (row.cells[visaCol]?.text || '') : '';
+          const isVisaYes = visa.toLowerCase().startsWith('yes');
+          const sal = salCol ? (row.cells[salCol]?.text || '') : '';
+          const curr = currCol ? (row.cells[currCol]?.text || '') : '';
+          const usdNum = usdCol ? parseNumeric(row.cells[usdCol]?.raw !== '' ? row.cells[usdCol]?.raw : row.cells[usdCol]?.text) : null;
+          const skills = skillsCol ? (row.cells[skillsCol]?.text || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 4) : [];
+          const pDate = dateCol ? (row.cells[dateCol]?.text || '—') : '—';
+          const status = statusCol ? (row.cells[statusCol]?.text || 'Not Applied') : 'Not Applied';
+          const jobHref = linkCol ? (row.cells[linkCol]?.href || '') : '';
+          const webHref = webCol ? (row.cells[webCol]?.href || '') : '';
+          const liHref = liCol ? (row.cells[liCol]?.href || '') : '';
+
+          const modeCls = mode.toLowerCase().includes('remote')
+            ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300'
+            : mode.toLowerCase().includes('hybrid')
+            ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300'
+            : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+
+          const empCls = emp.toLowerCase().includes('contract')
+            ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+            : emp.toLowerCase().includes('part')
+            ? 'bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300'
+            : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300';
+
+          const statusOpts = STATUS_OPTIONS.map((opt) => `<option value="${opt}" ${status === opt ? 'selected' : ''}>${opt}</option>`).join('');
+
+          return `<tr class="hover:bg-slate-50/90 dark:hover:bg-slate-800/50 transition-colors align-top">
+            <td class="px-2 py-3 text-center text-xs font-medium text-slate-400">${rowIdx + 1}</td>
+            <td class="px-3 py-2.5">
+              <button type="button" data-detail-id="${escapeHtml(row._id)}" class="open-detail-btn text-left text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer block leading-tight">${escapeHtml(comp)}</button>
+              <p class="text-xs font-semibold text-slate-900 dark:text-slate-100 mt-0.5 leading-snug">${escapeHtml(title)}</p>
+              ${skills.length ? `<div class="flex flex-wrap gap-1 mt-1.5">${skills.map((sk) => `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-medium text-slate-600 dark:text-slate-300">${escapeHtml(sk)}</span>`).join('')}</div>` : ''}
+            </td>
+            <td class="px-3 py-2.5">
+              <p class="text-xs text-slate-700 dark:text-slate-200 leading-snug">${escapeHtml(loc || '—')}</p>
+              <div class="flex flex-wrap gap-1 mt-1.5">
+                ${mode ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${modeCls}">${escapeHtml(mode)}</span>` : ''}
+                ${emp ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${empCls}">${escapeHtml(emp)}</span>` : ''}
+                ${isVisaYes ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-teal-50 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300">Visa Sponsored</span>` : ''}
+              </div>
+            </td>
+            <td class="px-3 py-2.5">
+              ${usdNum !== null ? `<p class="text-xs font-bold text-emerald-700 dark:text-emerald-400">${formatUSD(usdNum)} <span class="text-[10px] font-normal text-slate-400">USD eq.</span></p>` : ''}
+              <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-snug ${usdNum !== null ? 'mt-0.5' : 'font-medium'}">${escapeHtml(sal || 'Not Disclosed')}${curr && !sal.includes(curr) ? ` (${escapeHtml(curr)})` : ''}</p>
+            </td>
+            <td class="px-2 py-2.5 text-center whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(pDate)}</td>
+            <td class="px-2 py-2.5">
+              ${statusCol ? `<select data-row-id="${escapeHtml(row._id)}" data-col="${escapeHtml(statusCol)}" class="status-select w-full max-w-[116px] text-[11px] font-semibold px-2 py-1 rounded-full border cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500 ${statusBadgeClass(status)}">${statusOpts}</select>` : '<span class="text-xs text-slate-400">—</span>'}
+            </td>
+            <td class="px-2 py-2.5 text-right whitespace-nowrap">
+              <div class="inline-flex items-center justify-end gap-1">
+                ${jobHref ? `<a href="${escapeHtml(jobHref)}" target="_blank" rel="noopener noreferrer" title="Apply / View Job" class="inline-flex items-center gap-0.5 px-2 py-1 rounded-md text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">Apply</a>` : ''}
+                ${webHref ? `<a href="${escapeHtml(webHref)}" target="_blank" rel="noopener noreferrer" title="Company Website" class="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"><i data-lucide="globe" class="w-3.5 h-3.5"></i></a>` : ''}
+                ${liHref ? `<a href="${escapeHtml(liHref)}" target="_blank" rel="noopener noreferrer" title="LinkedIn" class="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"><i data-lucide="linkedin" class="w-3.5 h-3.5"></i></a>` : ''}
+                <button type="button" data-detail-id="${escapeHtml(row._id)}" title="Full Details" class="open-detail-btn p-1.5 rounded-md bg-slate-100 hover:bg-indigo-100 dark:bg-slate-800 dark:hover:bg-indigo-900/50 text-slate-600 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+
+      function renderTable(filteredRows) {
+        const sheet = state.sheets[state.activeSheet];
+        if (!sheet) return;
+        const { headers } = sheet;
+
+        if (state.tableDensity === 'compact') {
+          renderCompactTable(filteredRows, headers);
+          return;
+        }
+
+        // Build sortable headers for EVERY column (Full Raw Columns mode)
+        el.tableHead.innerHTML = `<tr><th scope="col" class="px-3 py-3 whitespace-nowrap text-center w-12">Sr No</th>${headers
+          .map((h) => {
+            const isSorted = state.sortCol === h;
+            const arrow = isSorted ? (state.sortDir === 'asc' ? '↑' : '↓') : '↕';
+            const arrowCls = isSorted ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 opacity-60';
+            return `<th scope="col" data-sort="${escapeHtml(h)}" class="sort-th px-3.5 py-3 whitespace-nowrap cursor-pointer select-none hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors">
+              <div class="inline-flex items-center gap-1.5">
+                <span>${escapeHtml(h)}</span>
+                <span class="${arrowCls} text-xs">${arrow}</span>
+              </div>
+            </th>`;
+          })
+          .join('')}<th scope="col" class="px-3.5 py-3 whitespace-nowrap text-right">Details</th></tr>`;
+
+        if (filteredRows.length === 0) {
+          el.tableBody.innerHTML = '';
+          el.noMatchesTable.classList.remove('hidden');
+          return;
+        }
+        el.noMatchesTable.classList.add('hidden');
+
+        el.tableBody.innerHTML = filteredRows
+          .map((row, rowIdx) => {
+            const tds = headers
+              .map((h) => {
+                const cell = row.cells[h] || { text: '', href: '', raw: '' };
+                const hl = h.toLowerCase();
+
+                // Interactive Application Status dropdown
+                if (/application status|^status$/i.test(hl)) {
+                  const opts = STATUS_OPTIONS.map(
+                    (opt) => `<option value="${opt}" ${cell.text === opt ? 'selected' : ''}>${opt}</option>`
+                  ).join('');
+                  return `<td class="px-3.5 py-3 whitespace-nowrap">
+                    <select data-row-id="${escapeHtml(row._id)}" data-col="${escapeHtml(h)}" class="status-select text-xs font-semibold px-2.5 py-1 rounded-full border cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500 ${statusBadgeClass(cell.text)}">
+                      ${opts}
+                    </select>
+                  </td>`;
+                }
+
+                // Hyperlink columns
+                if (cell.href) {
+                  return `<td class="px-3.5 py-3 whitespace-nowrap">
+                    <a href="${escapeHtml(cell.href)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+                      <span>${escapeHtml(cell.text || 'Open Link')}</span>
+                      <i data-lucide="external-link" class="w-3 h-3"></i>
+                    </a>
+                  </td>`;
+                }
+
+                // Work Mode badge
+                if (/work mode/i.test(hl) && cell.text) {
+                  const m = cell.text.toLowerCase();
+                  const cls = m.includes('remote')
+                    ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300'
+                    : m.includes('hybrid')
+                    ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300'
+                    : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+                  return `<td class="px-3.5 py-3 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${cls}">${escapeHtml(cell.text)}</span></td>`;
+                }
+
+                // Employment Type badge
+                if (/employment type/i.test(hl) && cell.text) {
+                  const e = cell.text.toLowerCase();
+                  const cls = e.includes('contract')
+                    ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+                    : e.includes('part')
+                    ? 'bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300'
+                    : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300';
+                  return `<td class="px-3.5 py-3 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${cls}">${escapeHtml(cell.text)}</span></td>`;
+                }
+
+                // Visa Sponsorship pill
+                if (/visa/i.test(hl) && cell.text) {
+                  const isYes = cell.text.toLowerCase().startsWith('yes');
+                  const cls = isYes
+                    ? 'bg-teal-50 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300 font-semibold px-2.5 py-0.5 rounded-md inline-block'
+                    : 'text-slate-500 dark:text-slate-400';
+                  return `<td class="px-3.5 py-3 max-w-[240px] text-xs"><span class="${cls}">${escapeHtml(cell.text)}</span></td>`;
+                }
+
+                // USD Equiv numeric right-aligned
+                if (/max salary.*usd|usd equiv/i.test(hl)) {
+                  const num = parseNumeric(cell.raw !== '' ? cell.raw : cell.text);
+                  return `<td class="px-3.5 py-3 whitespace-nowrap text-right font-semibold text-slate-900 dark:text-white">${num !== null ? formatUSD(num) : '—'}</td>`;
+                }
+
+                // Company name clickable to open details view
+                if (/^company/i.test(hl)) {
+                  return `<td class="px-3.5 py-3 whitespace-nowrap">
+                    <button type="button" data-detail-id="${escapeHtml(row._id)}" class="open-detail-btn text-left font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 hover:underline cursor-pointer transition-colors">${escapeHtml(cell.text)}</button>
+                  </td>`;
+                }
+
+                // Long text columns (Description / Skills) clamped cleanly
+                if (/description|skills/i.test(hl)) {
+                  return `<td class="px-3.5 py-3 min-w-[220px] max-w-[300px] text-xs text-slate-600 dark:text-slate-300"><div class="line-clamp-2">${escapeHtml(cell.text)}</div></td>`;
+                }
+
+                return `<td class="px-3.5 py-3 whitespace-nowrap text-xs text-slate-700 dark:text-slate-300">${escapeHtml(cell.text || '—')}</td>`;
+              })
+              .join('');
+
+            return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+              <td class="px-3 py-3 whitespace-nowrap text-center text-xs font-medium text-slate-500 dark:text-slate-400">${rowIdx + 1}</td>
+              ${tds}
+              <td class="px-3.5 py-3 whitespace-nowrap text-right">
+                <button type="button" data-detail-id="${escapeHtml(row._id)}" class="open-detail-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-100 dark:bg-slate-800 dark:hover:bg-indigo-900/50 text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors">
+                  View
+                </button>
+              </td>
+            </tr>`;
+          })
+          .join('');
+      }
+
+      function renderCards(filteredRows) {
+        const sheet = state.sheets[state.activeSheet];
+        if (!sheet) return;
+        const { headers } = sheet;
+
+        if (filteredRows.length === 0) {
+          el.cardGrid.innerHTML = '';
+          el.noMatchesCards.classList.remove('hidden');
+          return;
+        }
+        el.noMatchesCards.classList.add('hidden');
+
+        const compCol = findCol(headers, [/company/]);
+        const titleCol = findCol(headers, [/job title/, /title/, /role/]);
+        const salCol = findCol(headers, [/^salary$/i, /salary/]);
+        const locCol = findCol(headers, [/job location/, /location category/, /location/]);
+        const modeCol = findCol(headers, [/work mode/]);
+        const empCol = findCol(headers, [/employment type/]);
+        const visaCol = findCol(headers, [/visa/]);
+        const skillsCol = findCol(headers, [/skills/]);
+        const dateCol = findCol(headers, [/posting date/, /date/]);
+        const linkCol = findCol(headers, [/job link/, /apply/]);
+        const statusCol = findCol(headers, [/application status/, /status/]);
+
+        el.cardGrid.innerHTML = filteredRows
+          .map((row) => {
+            const comp = compCol ? row.cells[compCol]?.text : 'Company';
+            const title = titleCol ? row.cells[titleCol]?.text : 'Role';
+            const sal = salCol ? row.cells[salCol]?.text : 'Not Disclosed';
+            const loc = locCol ? row.cells[locCol]?.text : '';
+            const mode = modeCol ? row.cells[modeCol]?.text : '';
+            const emp = empCol ? row.cells[empCol]?.text : '';
+            const visa = visaCol ? row.cells[visaCol]?.text : '';
+            const skills = skillsCol ? (row.cells[skillsCol]?.text || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 5) : [];
+            const pDate = dateCol ? row.cells[dateCol]?.text : '';
+            const linkHref = linkCol ? row.cells[linkCol]?.href : '';
+            const status = statusCol ? row.cells[statusCol]?.text : 'Not Applied';
+
+            return `<article class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-4">
+              <div class="space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <button type="button" data-detail-id="${escapeHtml(row._id)}" class="open-detail-btn text-left text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">${escapeHtml(comp)}</button>
+                    <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug mt-0.5">${escapeHtml(title)}</h4>
+                  </div>
+                  <span class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full border ${statusBadgeClass(status)}">${escapeHtml(status)}</span>
+                </div>
+                <p class="text-sm font-semibold text-emerald-700 dark:text-emerald-400">${escapeHtml(sal)}</p>
+                <div class="flex flex-wrap gap-1.5 text-[11px] font-medium">
+                  ${mode ? `<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">${escapeHtml(mode)}</span>` : ''}
+                  ${emp ? `<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">${escapeHtml(emp)}</span>` : ''}
+                  ${visa && visa.toLowerCase().startsWith('yes') ? `<span class="px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300">Visa Sponsored</span>` : ''}
+                </div>
+                ${loc ? `<p class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 shrink-0"></i><span>${escapeHtml(loc)}</span></p>` : ''}
+                ${skills.length ? `<div class="flex flex-wrap gap-1 pt-1">${skills.map((s) => `<span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300">${escapeHtml(s)}</span>`).join('')}</div>` : ''}
+              </div>
+              <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-400">${pDate ? 'Posted ' + escapeHtml(pDate) : ''}</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" data-detail-id="${escapeHtml(row._id)}" class="open-detail-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors">Details</button>
+                  ${linkHref ? `<a href="${escapeHtml(linkHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">Apply <i data-lucide="external-link" class="w-3 h-3"></i></a>` : ''}
+                </div>
+              </div>
+            </article>`;
+          })
+          .join('');
+      }
+
+      function openDrawer(rowId) {
+        const sheet = state.sheets[state.activeSheet];
+        if (!sheet) return;
+        const row = sheet.rows.find((r) => r._id === rowId);
+        if (!row) return;
+        state.selectedRowId = rowId;
+
+        const { headers } = sheet;
+        const compCol = findCol(headers, [/company/]);
+        const titleCol = findCol(headers, [/job title/, /title/, /role/]);
+        const linkCol = findCol(headers, [/job link/, /apply/]);
+        const webCol = findCol(headers, [/company website/, /website/]);
+        const liCol = findCol(headers, [/linkedin/]);
+
+        el.drawerCompany.textContent = compCol ? row.cells[compCol]?.text : '';
+        el.drawerTitle.textContent = titleCol ? row.cells[titleCol]?.text : 'Job Details';
+
+        const metaFields = [];
+        const fullWidthSections = [];
+
+        headers.forEach((h) => {
+          if (h === compCol || h === titleCol || h === linkCol || h === webCol || h === liCol) return;
+          const cell = row.cells[h] || { text: '', href: '', raw: '' };
+          const textVal = (cell.text || '').trim();
+
+          if (/skills/i.test(h)) {
+            if (!textVal) return;
+            const tags = textVal.split(',').map((s) => s.trim()).filter(Boolean);
+            fullWidthSections.push(`<div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-3.5">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">${escapeHtml(h)}</p>
+              <div class="flex flex-wrap gap-1.5">${tags.map((t) => `<span class="px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200">${escapeHtml(t)}</span>`).join('')}</div>
+            </div>`);
+          } else if (/description/i.test(h)) {
+            if (!textVal) return;
+            fullWidthSections.unshift(`<div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-3.5">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">${escapeHtml(h)}</p>
+              <p class="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">${escapeHtml(textVal)}</p>
+            </div>`);
+          } else if (/application status|^status$/i.test(h)) {
+            const opts = STATUS_OPTIONS.map((opt) => `<option value="${opt}" ${textVal === opt ? 'selected' : ''}>${opt}</option>`).join('');
+            metaFields.push(`<div class="rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 px-3 py-2">
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">${escapeHtml(h)}</p>
+              <select data-row-id="${escapeHtml(row._id)}" data-col="${escapeHtml(h)}" class="status-select w-full text-xs font-semibold px-2.5 py-1 rounded-md border cursor-pointer ${statusBadgeClass(textVal)}">${opts}</select>
+            </div>`);
+          } else {
+            let displayText = textVal;
+            if (/max salary.*usd|usd equiv/i.test(h)) {
+              const num = parseNumeric(cell.raw !== '' ? cell.raw : textVal);
+              displayText = num !== null ? formatUSD(num) : '';
+            }
+            if (!displayText) return;
+            const isVisaYes = /visa/i.test(h) && displayText.toLowerCase().startsWith('yes');
+            const valCls = isVisaYes
+              ? 'text-xs font-semibold text-teal-700 dark:text-teal-300 leading-snug'
+              : /salary|usd/i.test(h)
+              ? 'text-xs font-semibold text-emerald-700 dark:text-emerald-400 leading-snug'
+              : 'text-xs font-medium text-slate-800 dark:text-slate-200 leading-snug';
+            const spanCls = displayText.length > 42 ? 'sm:col-span-2' : '';
+            metaFields.push(`<div class="rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 px-3 py-2 ${spanCls}">
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5">${escapeHtml(h)}</p>
+              <p class="${valCls}">${escapeHtml(displayText)}</p>
+            </div>`);
+          }
+        });
+
+        el.drawerBody.innerHTML = `
+          ${metaFields.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${metaFields.join('')}</div>` : ''}
+          ${fullWidthSections.join('')}
+        `;
+
+        const footerLinks = [];
+        if (linkCol && row.cells[linkCol]?.href) {
+          footerLinks.push(`<a href="${escapeHtml(row.cells[linkCol].href)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">Apply / View Job <i data-lucide="external-link" class="w-3.5 h-3.5"></i></a>`);
+        }
+        if (webCol && row.cells[webCol]?.href) {
+          footerLinks.push(`<a href="${escapeHtml(row.cells[webCol].href)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">Company Website <i data-lucide="globe" class="w-3.5 h-3.5"></i></a>`);
+        }
+        if (liCol && row.cells[liCol]?.href) {
+          footerLinks.push(`<a href="${escapeHtml(row.cells[liCol].href)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">LinkedIn <i data-lucide="linkedin" class="w-3.5 h-3.5"></i></a>`);
+        } else if (liCol && row.cells[liCol]?.text) {
+          footerLinks.push(`<span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800/70 text-slate-400">LinkedIn: ${escapeHtml(row.cells[liCol].text)}</span>`);
+        }
+        el.drawerFooter.innerHTML = `<div class="flex flex-wrap items-center gap-2">${footerLinks.join('')}</div><button type="button" class="modal-close-footer-btn px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors">Close</button>`;
+
+        el.detailOverlay.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+        lucide.createIcons();
+      }
+
+      function closeDrawer() {
+        el.detailOverlay.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+        state.selectedRowId = null;
+      }
+
+      function exportUpdatedExcel() {
+        const sheet = state.sheets[state.activeSheet];
+        if (!sheet) return;
+        const rowsToExport = getFilteredSortedRows();
+        const { headers } = sheet;
+
+        const aoa = [headers];
+        rowsToExport.forEach((r) => {
+          aoa.push(headers.map((h) => {
+            const c = r.cells[h];
+            return c && c.href ? c.href : (c ? c.text : '');
+          }));
+        });
+
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, state.activeSheet.slice(0, 31));
+        const outName = (state.fileName.replace(/\.(xlsx|xls|csv)$/i, '') || 'jobs') + '_updated.xlsx';
+        XLSX.writeFile(wb, outName);
+        showToast(`Exported ${rowsToExport.length} jobs to ${outName}`);
+      }
+
+      function renderAll() {
+        const filteredRows = getFilteredSortedRows();
+        updateKPIs(filteredRows);
+        renderCharts(filteredRows);
+        if (state.viewMode === 'table') {
+          el.tableContainer.classList.remove('hidden');
+          el.cardContainer.classList.add('hidden');
+          renderTable(filteredRows);
+        } else {
+          el.tableContainer.classList.add('hidden');
+          el.cardContainer.classList.remove('hidden');
+          renderCards(filteredRows);
+        }
+        lucide.createIcons();
+      }
+
+      // Event Listeners
+      el.themeToggleBtn.addEventListener('click', () => {
+        const next = el.html.classList.contains('dark') ? 'light' : 'dark';
+        applyTheme(next);
+      });
+
+      el.browseBtn.addEventListener('click', () => el.mainFileInput.click());
+      el.dropZone.addEventListener('click', (e) => {
+        if (e.target !== el.browseBtn && !el.browseBtn.contains(e.target)) {
+          el.mainFileInput.click();
+        }
+      });
+      el.uploadNewBtn.addEventListener('click', () => el.headerFileInput.click());
+      el.mainFileInput.addEventListener('change', (e) => handleFileUpload(e.target.files[0]));
+      el.headerFileInput.addEventListener('change', (e) => handleFileUpload(e.target.files[0]));
+
+      ['dragenter', 'dragover'].forEach((ev) => {
+        el.dropZone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          el.dropZone.classList.add('drop-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach((ev) => {
+        el.dropZone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          el.dropZone.classList.remove('drop-active');
+        });
+      });
+      el.dropZone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleFileUpload(file);
+      });
+
+      el.clearBtn.addEventListener('click', clearAllData);
+      el.exportBtn.addEventListener('click', exportUpdatedExcel);
+
+      el.sheetTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('.sheet-tab-btn');
+        if (!btn) return;
+        state.activeSheet = btn.getAttribute('data-sheet');
+        resetFilterState();
+        state.sortCol = '';
+        state.sortDir = 'asc';
+        renderSheetTabs();
+        populateFilterOptions();
+        renderAll();
+      });
+
+      el.toggleDensityBtn.addEventListener('click', () => {
+        state.tableDensity = state.tableDensity === 'compact' ? 'full' : 'compact';
+        el.toggleDensityLabel.textContent = state.tableDensity === 'compact' ? 'All Columns' : 'Compact Fit';
+        renderAll();
+      });
+
+      el.toggleChartsBtn.addEventListener('click', () => {
+        state.showCharts = !state.showCharts;
+        el.chartsSection.classList.toggle('hidden', !state.showCharts);
+        el.toggleChartsLabel.textContent = state.showCharts ? 'Hide Charts' : 'Show Charts';
+        if (state.showCharts) renderCharts(getFilteredSortedRows());
+      });
+
+      el.tableViewBtn.addEventListener('click', () => {
+        state.viewMode = 'table';
+        el.tableViewBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-600 text-white transition-colors';
+        el.cardViewBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors';
+        renderAll();
+      });
+
+      el.cardViewBtn.addEventListener('click', () => {
+        state.viewMode = 'cards';
+        el.cardViewBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-600 text-white transition-colors';
+        el.tableViewBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors';
+        renderAll();
+      });
+
+      el.searchInput.addEventListener('input', (e) => {
+        state.search = e.target.value;
+        el.clearSearchBtn.classList.toggle('hidden', !state.search);
+        renderAll();
+      });
+
+      el.clearSearchBtn.addEventListener('click', () => {
+        state.search = '';
+        el.searchInput.value = '';
+        el.clearSearchBtn.classList.add('hidden');
+        renderAll();
+      });
+
+      el.resetFiltersBtn.addEventListener('click', () => {
+        resetFilterState();
+        renderAll();
+        showToast('Filters reset.');
+      });
+
+      [
+        [el.filterLocation, 'location'],
+        [el.filterWorkMode, 'workMode'],
+        [el.filterEmpType, 'empType'],
+        [el.filterVisa, 'visa'],
+        [el.filterCurrency, 'currency'],
+        [el.filterStatus, 'status'],
+      ].forEach(([selectEl, key]) => {
+        selectEl.addEventListener('change', (e) => {
+          state.filters[key] = e.target.value;
+          renderAll();
+        });
+      });
+
+      // All-column sorting click delegation
+      el.tableHead.addEventListener('click', (e) => {
+        const th = e.target.closest('.sort-th');
+        if (!th) return;
+        const col = th.getAttribute('data-sort');
+        if (state.sortCol === col) {
+          state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.sortCol = col;
+          state.sortDir = /salary|usd|date/i.test(col) ? 'desc' : 'asc';
+        }
+        renderAll();
+      });
+
+      // Status inline update & Detail drawer delegation
+      document.addEventListener('change', (e) => {
+        const sel = e.target.closest('.status-select');
+        if (!sel) return;
+        const rowId = sel.getAttribute('data-row-id');
+        const col = sel.getAttribute('data-col');
+        const sheet = state.sheets[state.activeSheet];
+        if (!sheet) return;
+        const row = sheet.rows.find((r) => r._id === rowId);
+        if (row && row.cells[col]) {
+          row.cells[col].text = sel.value;
+          row.cells[col].raw = sel.value;
+          renderAll();
+          if (state.selectedRowId === rowId) openDrawer(rowId);
+          showToast(`Status updated to "${sel.value}"`);
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.open-detail-btn');
+        if (btn) {
+          openDrawer(btn.getAttribute('data-detail-id'));
+        }
+      });
+
+      el.closeDrawerBtn.addEventListener('click', closeDrawer);
+      el.detailOverlay.addEventListener('click', (e) => {
+        if (e.target === el.detailOverlay || e.target.closest('.modal-close-footer-btn')) {
+          closeDrawer();
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.selectedRowId) closeDrawer();
+      });
+
+      // Initialize clean empty state + theme + icons
+      initTheme();
+      lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
